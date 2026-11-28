@@ -176,7 +176,8 @@ void main() {
     expect(prefs.newcomerMode, isFalse);
     expect(prefs.level, 'fluent');
     expect(prefs.hasSavedSetup, isFalse);
-    expect(find.byKey(const ValueKey('continue-topic')), findsOneWidget);
+    // back on the reading Home (its first card is "5 minutes of reading")
+    expect(find.byKey(const ValueKey('five-minutes')), findsOneWidget);
   }, skip: !hasDb);
 
   test('installs from before the question keep the reading app', () {

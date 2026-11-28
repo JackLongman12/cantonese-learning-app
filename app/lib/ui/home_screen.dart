@@ -415,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     int maxNew = 12,
     Set<String> focus = const {},
     VoidCallback? onComplete,
+    Duration? timeLimit,
   }) async {
     _s.logger.log('nav.screen', {
       'screen': 'reader',
@@ -435,9 +436,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           maxNew: maxNew,
           focus: focus,
           onComplete: onComplete,
+          timeLimit: timeLimit,
         ),
       ),
     );
+    _insights = null;
     if (mounted) setState(() {});
   }
 
@@ -780,6 +783,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     final homeA = page([
       ...top,
+      // 5 minutes (2026-11-28): one tap, no choosing; what's due and your weak
+      // characters first, then new ones; stops by itself when the time is up
+      const SizedBox(height: 8),
+      Card(
+        key: const ValueKey('five-minutes'),
+        margin: EdgeInsets.zero,
+        color: theme.colorScheme.primaryContainer,
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+          leading: Icon(
+            Icons.timer_outlined,
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+          title: Text(
+            '5 minutes of reading',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+          subtitle: Text(
+            due > 0
+                ? '$due characters to review first, then new ones'
+                : 'Review and new characters, mixed for you',
+            style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+          ),
+          trailing: FilledButton(
+            key: const ValueKey('five-minutes-start'),
+            onPressed: () {
+              _s.sound(Sfx.tap);
+              _open(
+                title: '5 minutes',
+                sentences: _s.content.allSentences(_lang),
+                mode: 'five_min',
+                count: 10,
+                maxNew: met == 0 ? 4 : overview.session.maxNew,
+                focus: {for (final c in overview.chars) c.itemId},
+                timeLimit: const Duration(minutes: 5),
+              );
+            },
+            child: const Text('Start'),
+          ),
+        ),
+      ),
       if (_resumable() case final r?) ...[
         const SizedBox(height: 12),
         Card(

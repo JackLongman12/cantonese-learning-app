@@ -27,7 +27,7 @@ Stored one JSON object per line (`.jsonl`), gzip-compressed for sync.
 - `app.background` / `app.foreground` `{}`
 - `app.close` `{}`
 - `session.start` `{mode: review|reader|deck|map|placement|paste|ocr, goal?, planned_items, region_ctx?: macau|hk|other}`
-- `session.end` `{reason: done|quit|fatigue_stop|timeout, items_done, active_ms}`
+- `session.end` `{reason: done|quit|fatigue_stop|timeout|time_up, items_done, active_ms}` — `time_up`: a timed session ("5 minutes" on Home, 2026-11-28) ran out of time; the sentence on screen was finished first
 - `idle.start` / `idle.end` `{}` (no input for 20 s; excluded from latencies)
 - `nav.screen` `{screen}`
 

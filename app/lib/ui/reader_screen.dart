@@ -46,6 +46,7 @@ class ReaderScreen extends StatefulWidget {
     this.startAt = 0,
     this.focus = const {},
     this.onComplete,
+    this.timeLimit,
   });
 
   final AppServices services;
@@ -79,6 +80,10 @@ class ReaderScreen extends StatefulWidget {
 
   /// Called once when the last sentence is finished (Today's plan ticks a step).
   final VoidCallback? onComplete;
+
+  /// A timed session ("5 minutes" on Home): more sentences keep coming until this much
+  /// time has passed; the sentence on screen is always finished first.
+  final Duration? timeLimit;
 
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
@@ -146,7 +151,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
       'planned_items': _queue.length,
     });
     _index = widget.startAt.clamp(0, _queue.isEmpty ? 0 : _queue.length - 1);
+    _startedAt = _s.logger.now();
+    // keep the minutes left and the bar moving while a sentence is being read
+    if (widget.timeLimit != null) {
+      _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (mounted && !_finished) setState(() {});
+      });
+    }
     if (_queue.isNotEmpty) _present();
+  }
+
+  Timer? _tick;
+
+  late DateTime _startedAt;
+
+  /// "Keep going" after a timed session goes on without the clock.
+  bool _untimed = false;
+
+  Duration? get _timeLimit => _untimed ? null : widget.timeLimit;
+
+  Duration get _elapsed => _s.logger.now().difference(_startedAt);
+
+  bool get _timeUp => _timeLimit != null && _elapsed >= _timeLimit!;
+
+  /// Whole minutes left in a timed session, rounded up (0 when time is up).
+  int get _minutesLeft {
+    final left = _timeLimit! - _elapsed;
+    return left.isNegative ? 0 : (left.inSeconds / 60).ceil();
   }
 
   late final Set<String> _recent = _s.recentSentences();
@@ -210,6 +241,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (more.isEmpty) return;
     _s.logger.log('session.more', {'added': more.length});
     setState(() {
+      _untimed = true;
       final at = _queue.length;
       _queue = [..._queue, ...more];
       _finished = false;
@@ -228,6 +260,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
+    _tick?.cancel();
     // leaving early still counts once a few sentences were read: no pressure to finish
     if (!_finished && _read >= 3) _complete();
     if (_mic == _Mic.recording) _s.speech?.cancel();
@@ -683,11 +716,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (_finished) return;
     _s.silence(); // nothing from this sentence keeps playing over the next
     _finishCurrent(skipped: skipped);
-    if (_index + 1 >= _queue.length) {
+    final timed = _timeLimit != null;
+    if (timed && !_timeUp && _index + 1 >= _queue.length) {
+      // time left: top the session up with the planner's next picks
+      final more = _pickMore();
+      if (more.isNotEmpty) {
+        _s.logger.log('session.more', {'added': more.length});
+        _queue = [..._queue, ...more];
+      }
+    }
+    if (_index + 1 >= _queue.length || (timed && _timeUp)) {
       _s.prefs.resume = null;
       _s.logger.log('session.end', {
-        'reason': 'done',
-        'items_done': _queue.length,
+        'reason': timed && _timeUp ? 'time_up' : 'done',
+        'items_done': _index + 1,
       });
       _s.sound(Sfx.finish);
       _complete();
@@ -794,7 +836,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 icon: const Icon(Icons.help_outline_rounded),
               ),
             ],
-            bottom: duckBar(_index / _queue.length),
+            bottom: duckBar(
+              _timeLimit == null
+                  ? _index / _queue.length
+                  : (_elapsed.inMilliseconds / _timeLimit!.inMilliseconds)
+                        .clamp(0.0, 1.0),
+            ),
           ),
           // Swipe left for the next sentence: one-thumb reading on a phone.
           body: GestureDetector(
@@ -861,7 +908,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     Row(
                       children: [
                         Text(
-                          '${_index + 1} of ${_queue.length}',
+                          _timeLimit == null
+                              ? '${_index + 1} of ${_queue.length}'
+                              : _minutesLeft == 0
+                              ? 'Last one'
+                              : 'About $_minutesLeft min left',
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

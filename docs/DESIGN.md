@@ -22,7 +22,11 @@ later). Two kinds of learner, picked by the level question in onboarding (`prefs
   Home B (`ui/situations.dart`).
 - **Speakers who can't read** (and learners who also want to read). **The reading app:**
   real Macau/HK sentences with Jyutping that fades per character as it is learned; each
-  sentence is read first, then checked by ear. Home A.
+  sentence is read first, then checked by ear. Home A. Its first card is **5 minutes of
+  reading** (2026-11-28): one tap starts a session over all sentences (due and weak
+  characters first, then new ones; batches of 10 topped up while time is left) that ends
+  on the summary after the sentence on screen once 5 minutes have passed
+  (`ReaderScreen.timeLimit`; "Keep going" after it is untimed).
 
 Both modes share all content and the same five tabs (Home, Topics, Situations, Drill,
 Progress); only Home and the tab order differ.

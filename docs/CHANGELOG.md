@@ -3,6 +3,16 @@
 What changed, newest first. Moved out of the ROADMAP Status line on 2026-11-16 so the
 roadmap stays short; `git log` has the per-commit detail.
 
+## 2026-11-28 (b2093): 5 minutes of reading
+
+- **"5 minutes of reading" at the top of Home** (reading app): one tap, no choosing.
+  What's due and your weak characters come first, then new ones; more sentences keep
+  coming while there's time, and it stops by itself after the sentence you're on once 5
+  minutes have passed. "Keep going" on the summary carries on without the clock. Why: the
+  only install sharing data read 85% of tested characters on its own but stopped coming
+  back; a session that needs no decisions is easier to open every day.
+- `session.end` has a new reason, `time_up`.
+
 ## 2026-11-17 (b2091): launch decisions settled, credits complete
 
 - **Settings → About credits everything that ships or is shown:** added Wikipedia (dish

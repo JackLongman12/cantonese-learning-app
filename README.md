@@ -16,7 +16,8 @@ A free, beginner-friendly Cantonese app for Macau and Hong Kong. It has two mode
 
 **Speak Cantonese but can't read it? The reading app** teaches reading with real Macau and Hong Kong sentences. Read each one first, then Check to hear it and mark anything you got wrong. Jyutping sits above each character and fades as you learn it.
 
-- **Today's plan:** review, learn the next topic for your goal, then speak. One Start button.
+- **5 minutes of reading:** one tap at the top of Home. Review first, then new characters; it stops by itself when the time is up.
+- **Today's plan:** review, learn the next topic for your goal, then speak.
 - **Topics, stories and conversations** to read whole texts.
 - **Flashcards** for dishes, streets and stations.
 - **Saved words** that you practice in the sentence they came from, and a reader for any text you share into the app.
