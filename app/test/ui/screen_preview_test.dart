@@ -143,9 +143,14 @@ void main() {
       await shot('topics');
       await t.tap(find.byKey(const ValueKey('tab-today')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('tab-drill')));
+      // flashcards: under More practice in the reading app (2026-11-29)
+      await t.tap(find.byKey(const ValueKey('more-tools')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('more-cards')));
       await t.pumpAndSettle();
       await shot('cards');
+      await t.pageBack();
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('tab-topics')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(

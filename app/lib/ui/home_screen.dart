@@ -477,8 +477,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         );
-      case 'cards':
+      case 'cards' || 'drill':
         _goto('drill');
+      case 'situations':
+        _goto('situations');
       case 'speak':
         await _push(
           SpeakDrillScreen(
@@ -554,10 +556,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final shares = _s.content.charShares();
     final known = learnedChars(states);
     final coverage = everydayCoverage(shares, known);
-    final taught = {
-      for (final ids in itemsByScenario.values)
-        for (final id in ids) ?charOfItem(id),
-    };
     final path = _pathOrder(scenarios, itemsByScenario);
     final upNextId = upNext(
       [for (final sc in path) sc.id],
@@ -769,17 +767,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    final yourTopics = [
-      for (final sc in scenarios)
-        if (sc.id != continueTopic?.id && metIn(sc) > 0) sc,
-    ]..sort((a, b) => metIn(b).compareTo(metIn(a)));
     final reviewStep = plan.where((p) => p.id == 'review').firstOrNull;
-    final cardPreview = cardsDue.isNotEmpty
-        ? cardsDue.take(3).toList()
-        : [
-            for (final d in _s.content.decks().take(1))
-              ..._s.content.cards(d.id).take(3),
-          ];
 
     final homeA = page([
       ...top,
@@ -904,80 +892,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
         ),
       ],
-      const SizedBox(height: 14),
-      Text('Your topics', style: theme.textTheme.titleSmall),
+      // Everything else is one tap away (simplified 2026-11-29: topic chips, the
+      // flashcard block, the fading chip and the coverage card left Home; the 5 minutes
+      // covers review, Topics and Progress have the rest)
       const SizedBox(height: 8),
-      _TopicChips(
-        topics: yourTopics.take(3).toList(),
-        percent: (sc) {
-          final n = itemsByScenario[sc.id]?.length ?? 0;
-          return n == 0 ? 0 : (100 * metIn(sc) / n).round();
-        },
-        onTopic: (sc) {
-          _s.sound(Sfx.tap);
-          _openTopic(sc);
-        },
-        onAll: () => _goto('topics'),
-      ),
-      const SizedBox(height: 14),
-      _CardsBlock(
-        due: cardsDue.length,
-        preview: [for (final c in cardPreview) c.zh],
-        onDrill: () async {
-          if (cardsDue.isEmpty) {
-            _goto('drill');
-            return;
-          }
-          await _push(
-            CardSessionScreen(
-              services: _s,
-              deck: const DeckRow('due', 'Cards due', 'both', '', 0),
-              cards: cardsDue.take(20).toList(),
-            ),
-          );
-        },
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (reviewStep != null && reviewCount > 0)
-            ActionChip(
-              key: const ValueKey('review-chip'),
-              avatar: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(
-                '$reviewCount ${reviewCount == 1 ? 'character' : 'characters'} fading',
-              ),
-              onPressed: () async {
-                await reviewStep.start();
-                if (mounted) setState(() {});
-              },
-            ),
-          ActionChip(
-            key: const ValueKey('more-tools'),
-            avatar: const Icon(Icons.more_horiz_rounded, size: 18),
-            label: const Text('Stories, speaking, my words, skills'),
-            onPressed: _moreSheet,
+      Card(
+        key: const ValueKey('more-tools'),
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: const Icon(Icons.apps_rounded),
+          title: const Text('More practice'),
+          subtitle: Text(
+            cardsDue.isEmpty
+                ? 'Flashcards, stories, speaking, your words'
+                : '${cardsDue.length} flashcards due · stories, speaking',
           ),
-        ],
-      ),
-      if (shares.isNotEmpty && met > 0) ...[
-        const SizedBox(height: 12),
-        _CoverageCard(
-          percent: 100 * coverage,
-          // only characters the app teaches, so each one can be learned here
-          next: mostUsefulNext(
-            {
-              for (final e in shares.entries)
-                if (taught.contains(e.key)) e.key: e.value,
-            },
-            known,
-            count: 5,
-          ),
-          onChar: (c) => sayOrExplain(context, _s, c, _lang),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: _moreSheet,
         ),
-      ],
+      ),
     ]);
 
     final topicsPage = page([
@@ -1093,9 +1026,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       'progress': newcomer ? NewcomerProgress(services: _s) : progressPage,
     };
+    // the reading app keeps three tabs (2026-11-29); situations and the word drill
+    // are under More practice
     _tabNames = newcomer
         ? const ['today', 'situations', 'drill', 'topics', 'progress']
-        : const ['today', 'topics', 'situations', 'drill', 'progress'];
+        : const ['today', 'topics', 'progress'];
+    _pages = byName;
+    if (_tab >= _tabNames.length) _tab = 0;
     final pages = [for (final n in _tabNames) byName[n]!];
 
     return Scaffold(
@@ -1154,20 +1091,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Stories, speaking, my words and skills: still here, out of the way.
+  /// Flashcards, stories, speaking, my words, skills (and, in the reading app, the
+  /// newcomer tabs): still here, out of the way.
   void _moreSheet() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // scrolls when the screen is short (8 rows)
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
-            for (final (id, icon, label) in const [
+            for (final (id, icon, label) in [
+              ('cards', Icons.style_outlined, 'Flashcards'),
               ('stories', Icons.auto_stories_outlined, 'Stories'),
               ('speak', Icons.mic_none_rounded, 'Speak'),
               ('words', Icons.bookmark_border_rounded, 'My words'),
               ('skills', Icons.extension_outlined, 'Reading skills'),
+              // newcomer tabs, kept out of the reading app's tab bar
+              if (!_tabNames.contains('situations'))
+                ('situations', Icons.map_outlined, 'Situations'),
+              if (!_tabNames.contains('drill'))
+                ('drill', Icons.record_voice_over_outlined, 'Word drill'),
             ])
               ListTile(
                 key: ValueKey('more-$id'),
@@ -1203,8 +1149,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Switches to a tab by name (the order differs between the two modes).
   void _goto(String name) {
     final i = _tabNames.indexOf(name);
-    if (i >= 0) setState(() => _tab = i);
+    if (i >= 0) {
+      setState(() => _tab = i);
+      return;
+    }
+    // not a tab in this mode: open it as its own page
+    final page = _pages[name];
+    if (page == null) return;
+    _push(
+      Scaffold(
+        appBar: AppBar(
+          title: Text(name == 'drill' ? 'Word drill' : 'Situations'),
+        ),
+        body: SafeArea(child: page),
+      ),
+    );
   }
+
+  /// Every page by name, as last built (for [_goto] to open one that isn't a tab).
+  Map<String, Widget> _pages = const {};
 
   Widget _header(ThemeData theme) {
     return Row(
@@ -1419,97 +1382,6 @@ class _TopicTile extends StatelessWidget {
   }
 }
 
-/// "You can read 23% of everyday Cantonese": the share of characters in recorded
-/// everyday Hong Kong conversation (HKCanCor) that you have learned, and the most
-/// common ones still to learn.
-class _CoverageCard extends StatelessWidget {
-  const _CoverageCard({
-    required this.percent,
-    required this.next,
-    required this.onChar,
-  });
-  final double percent;
-  final List<String> next;
-  final ValueChanged<String> onChar;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      key: const ValueKey('coverage'),
-      margin: const EdgeInsets.only(top: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '${percent.round()}%',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: scheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'of everyday Cantonese is in characters you can read',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: (percent / 100).clamp(0.0, 1.0),
-                minHeight: 8,
-              ),
-            ),
-            if (next.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    'Most useful next:',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  for (final c in next)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => onChar(c),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          c,
-                          style: chineseStyle('yue', fontSize: 20),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Asked once on Home for installs from before the question was in onboarding.
 class _ShareAsk extends StatelessWidget {
   const _ShareAsk({required this.onAnswer});
@@ -1619,119 +1491,6 @@ class _ContinueCard extends StatelessWidget {
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text('Practice this topic'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Home A: the topics you've been working on, and the way to all of them.
-class _TopicChips extends StatelessWidget {
-  const _TopicChips({
-    required this.topics,
-    required this.percent,
-    required this.onTopic,
-    required this.onAll,
-  });
-  final List<ScenarioRow> topics;
-  final int Function(ScenarioRow) percent;
-  final ValueChanged<ScenarioRow> onTopic;
-  final VoidCallback onAll;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final sc in topics)
-        ActionChip(
-          key: ValueKey('your-topic-${sc.id}'),
-          label: Text('${sc.title} · ${percent(sc)}%'),
-          onPressed: () => onTopic(sc),
-        ),
-      ActionChip(
-        key: const ValueKey('all-topics'),
-        avatar: const Icon(Icons.grid_view_rounded, size: 18),
-        label: const Text('All topics'),
-        onPressed: onAll,
-      ),
-    ],
-  );
-}
-
-/// Home A: flashcards up front, drilled out loud.
-class _CardsBlock extends StatelessWidget {
-  const _CardsBlock({
-    required this.due,
-    required this.preview,
-    required this.onDrill,
-  });
-  final int due;
-  final List<String> preview;
-  final VoidCallback onDrill;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      key: const ValueKey('cards-block'),
-      margin: EdgeInsets.zero,
-      color: scheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Flashcards', style: theme.textTheme.titleMedium),
-                ),
-                Text(
-                  due > 0 ? '$due due' : 'Dishes, stations, streets',
-                  style: theme.textTheme.labelMedium,
-                ),
-              ],
-            ),
-            if (preview.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  for (final zh in preview)
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: scheme.surface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          zh,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: chineseStyle('yue', fontSize: 18),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.tonalIcon(
-                key: const ValueKey('drill-cards'),
-                onPressed: onDrill,
-                icon: const Icon(Icons.mic_rounded),
-                label: Text(
-                  due > 0 ? 'Drill $due cards out loud' : 'Open flashcards',
-                ),
               ),
             ),
           ],

@@ -3,6 +3,17 @@
 What changed, newest first. Moved out of the ROADMAP Status line on 2026-11-16 so the
 roadmap stays short; `git log` has the per-commit detail.
 
+## 2026-11-29 (b2094): a simpler reading app
+
+- **Home has three things** (owner: "too much, overwhelming"): 5 minutes of reading,
+  Continue your topic, and More practice. Topic chips, the flashcard block, the "fading"
+  chip and the coverage card left Home (5 minutes covers review; Topics and Progress have
+  the rest).
+- **Three tabs in the reading app:** Home, Topics, Progress. Situations and the word drill
+  open from More practice as their own pages; newcomer mode keeps its five tabs.
+- **Settings → Advanced** holds the speech model, storage, updates and developer tools; the
+  settings people change stay on top.
+
 ## 2026-11-28 (b2093): 5 minutes of reading
 
 - **"5 minutes of reading" at the top of Home** (reading app): one tap, no choosing.

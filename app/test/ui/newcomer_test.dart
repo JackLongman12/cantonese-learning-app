@@ -139,6 +139,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('open-settings')));
     await t.pumpAndSettle();
+    await openAdvanced(t);
     await t.scrollUntilVisible(
       find.byKey(const ValueKey('replay-onboarding')),
       300,
@@ -164,6 +165,7 @@ void main() {
     // leave the test: the original setup comes back
     await t.tap(find.byKey(const ValueKey('open-settings')));
     await t.pumpAndSettle();
+    await openAdvanced(t);
     await t.scrollUntilVisible(
       find.byKey(const ValueKey('restore-setup')),
       300,
@@ -192,4 +194,15 @@ void main() {
     expect(p.newcomerMode, isTrue);
     expect(p.isSpeaker, isFalse);
   });
+}
+
+/// Settings → Advanced holds the developer tools.
+Future<void> openAdvanced(WidgetTester t) async {
+  await t.scrollUntilVisible(
+    find.byKey(const ValueKey('advanced')),
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await t.tap(find.byKey(const ValueKey('advanced')));
+  await t.pumpAndSettle();
 }

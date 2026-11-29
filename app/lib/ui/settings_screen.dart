@@ -271,120 +271,131 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _changed('reminder_minute', from, to);
                   }),
                 ],
-                if (speech != null) ...[
-                  section('Read aloud'),
-                  ListTile(
-                    title: const Text('Speech model'),
-                    subtitle: Text(
-                      speech.installed
-                          ? 'Installed (${modelBytes ~/ 1000000} MB, on this device only)'
-                          : 'Downloads on first use (${modelBytes ~/ 1000000} MB)',
-                    ),
-                    trailing: speech.installed
-                        ? TextButton(
-                            onPressed: () => _deleteSpeechModel(speech),
-                            child: const Text('Remove'),
-                          )
-                        : null,
-                  ),
-                ],
-                if (_storage case final st?) ...[
-                  section('Storage on this phone'),
-                  ListTile(
-                    key: const ValueKey('storage-model'),
-                    dense: true,
-                    title: const Text('Speech model (read aloud)'),
-                    trailing: Text(formatBytes(st.model)),
-                  ),
-                  ListTile(
-                    dense: true,
-                    title: const Text('Content (sentences, dictionary)'),
-                    trailing: Text(formatBytes(st.content)),
-                  ),
-                  ListTile(
-                    dense: true,
-                    title: const Text('Your progress'),
-                    trailing: Text(formatBytes(st.progress)),
-                  ),
-                  ListTile(
-                    key: const ValueKey('storage-cache'),
-                    title: const Text(
-                      'Cache (played clips, your last recording)',
-                    ),
-                    subtitle: const Text(
-                      'Safe to clear; it refills as you play audio',
-                    ),
-                    trailing: TextButton(
-                      onPressed: _clearCache,
-                      child: Text('Clear ${formatBytes(st.cache)}'),
-                    ),
-                  ),
-                ],
-                section('App'),
-                if (_s.updater != null)
-                  ListTile(
-                    key: const ValueKey('check-update'),
-                    title: const Text('Check for updates'),
-                    subtitle: Text(_updateStatus ?? _version),
-                    trailing: const Icon(Icons.system_update_rounded),
-                    onTap: _checkUpdate,
-                  ),
-                // TEMPORARY developer tool (owner, 2026-11-17): remove before a public
-                // launch. Replays the first-run screens; progress is untouched.
-                section('Developer'),
-                ListTile(
-                  key: const ValueKey('replay-onboarding'),
-                  leading: const Icon(Icons.restart_alt_rounded),
-                  title: const Text('Replay onboarding'),
+                // the technical settings, folded away (2026-11-29: Settings showed 17
+                // items; the ones people change stay on top)
+                ExpansionTile(
+                  key: const ValueKey('advanced'),
+                  title: const Text('Advanced'),
                   subtitle: const Text(
-                    'Go through the first-run screens again. Your progress is kept.',
+                    'Speech model, storage, updates, developer tools',
                   ),
-                  onTap: () {
-                    final nav = Navigator.of(context);
-                    p.saveSetupForReplay();
-                    _s.logger.log('settings.change', {
-                      'key': 'replay_onboarding',
-                    });
-                    nav.pushAndRemoveUntil(
-                      MaterialPageRoute<void>(
-                        builder: (_) => OnboardingScreen(
-                          services: _s,
-                          replay: true,
-                          onDone: () => nav.pushAndRemoveUntil(
+                  children: [
+                    if (speech != null) ...[
+                      section('Read aloud'),
+                      ListTile(
+                        title: const Text('Speech model'),
+                        subtitle: Text(
+                          speech.installed
+                              ? 'Installed (${modelBytes ~/ 1000000} MB, on this device only)'
+                              : 'Downloads on first use (${modelBytes ~/ 1000000} MB)',
+                        ),
+                        trailing: speech.installed
+                            ? TextButton(
+                                onPressed: () => _deleteSpeechModel(speech),
+                                child: const Text('Remove'),
+                              )
+                            : null,
+                      ),
+                    ],
+                    if (_storage case final st?) ...[
+                      section('Storage on this phone'),
+                      ListTile(
+                        key: const ValueKey('storage-model'),
+                        dense: true,
+                        title: const Text('Speech model (read aloud)'),
+                        trailing: Text(formatBytes(st.model)),
+                      ),
+                      ListTile(
+                        dense: true,
+                        title: const Text('Content (sentences, dictionary)'),
+                        trailing: Text(formatBytes(st.content)),
+                      ),
+                      ListTile(
+                        dense: true,
+                        title: const Text('Your progress'),
+                        trailing: Text(formatBytes(st.progress)),
+                      ),
+                      ListTile(
+                        key: const ValueKey('storage-cache'),
+                        title: const Text(
+                          'Cache (played clips, your last recording)',
+                        ),
+                        subtitle: const Text(
+                          'Safe to clear; it refills as you play audio',
+                        ),
+                        trailing: TextButton(
+                          onPressed: _clearCache,
+                          child: Text('Clear ${formatBytes(st.cache)}'),
+                        ),
+                      ),
+                    ],
+                    if (_s.updater != null)
+                      ListTile(
+                        key: const ValueKey('check-update'),
+                        title: const Text('Check for updates'),
+                        subtitle: Text(_updateStatus ?? _version),
+                        trailing: const Icon(Icons.system_update_rounded),
+                        onTap: _checkUpdate,
+                      ),
+                    // developer tools (owner, 2026-11-17; kept for the launch): replay the
+                    // first-run screens, progress untouched
+                    ListTile(
+                      key: const ValueKey('replay-onboarding'),
+                      leading: const Icon(Icons.restart_alt_rounded),
+                      title: const Text('Replay onboarding'),
+                      subtitle: const Text(
+                        'Go through the first-run screens again. Your progress is kept.',
+                      ),
+                      onTap: () {
+                        final nav = Navigator.of(context);
+                        p.saveSetupForReplay();
+                        _s.logger.log('settings.change', {
+                          'key': 'replay_onboarding',
+                        });
+                        nav.pushAndRemoveUntil(
+                          MaterialPageRoute<void>(
+                            builder: (_) => OnboardingScreen(
+                              services: _s,
+                              replay: true,
+                              onDone: () => nav.pushAndRemoveUntil(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => HomeScreen(services: _s),
+                                ),
+                                (_) => false,
+                              ),
+                            ),
+                          ),
+                          (_) => false,
+                        );
+                      },
+                    ),
+                    if (p.hasSavedSetup)
+                      ListTile(
+                        key: const ValueKey('restore-setup'),
+                        leading: const Icon(
+                          Icons.settings_backup_restore_rounded,
+                        ),
+                        title: const Text('Restore my original setup'),
+                        subtitle: const Text(
+                          'Leave the test: your mode, goal and other answers from before '
+                          'the first replay come back.',
+                        ),
+                        onTap: () {
+                          final nav = Navigator.of(context);
+                          p.restoreSavedSetup();
+                          _s.logger.log('settings.change', {
+                            'key': 'restore_setup',
+                          });
+                          nav.pushAndRemoveUntil(
                             MaterialPageRoute<void>(
                               builder: (_) => HomeScreen(services: _s),
                             ),
                             (_) => false,
-                          ),
-                        ),
+                          );
+                        },
                       ),
-                      (_) => false,
-                    );
-                  },
+                  ],
                 ),
-                if (p.hasSavedSetup)
-                  ListTile(
-                    key: const ValueKey('restore-setup'),
-                    leading: const Icon(Icons.settings_backup_restore_rounded),
-                    title: const Text('Restore my original setup'),
-                    subtitle: const Text(
-                      'Leave the test: your mode, goal and other answers from before '
-                      'the first replay come back.',
-                    ),
-                    onTap: () {
-                      final nav = Navigator.of(context);
-                      p.restoreSavedSetup();
-                      _s.logger.log('settings.change', {
-                        'key': 'restore_setup',
-                      });
-                      nav.pushAndRemoveUntil(
-                        MaterialPageRoute<void>(
-                          builder: (_) => HomeScreen(services: _s),
-                        ),
-                        (_) => false,
-                      );
-                    },
-                  ),
                 ListTile(
                   title: const Text('About DuckLearn'),
                   subtitle: Text(

@@ -28,8 +28,12 @@ later). Two kinds of learner, picked by the level question in onboarding (`prefs
   on the summary after the sentence on screen once 5 minutes have passed
   (`ReaderScreen.timeLimit`; "Keep going" after it is untimed).
 
-Both modes share all content and the same five tabs (Home, Topics, Situations, Drill,
-Progress); only Home and the tab order differ.
+Both modes share all content. Newcomer mode has five tabs (Home, Situations, Drill, Topics,
+Progress). The reading app was simplified on 2026-11-29 ("too much, overwhelming"): three
+tabs (Home, Topics, Progress); Home is "5 minutes of reading", Continue and More practice
+(flashcards, stories, speaking, your words, reading skills, situations, word drill, each
+opened as its own page); Settings folds the speech model, storage, updates and developer
+tools into Advanced. Nothing was removed, only moved one tap away.
 
 **Goal (reading app):** go from needing Jyutping over every character to reading real
 Macau/HK text with none. **Goal (newcomer mode):** say and understand the essential words
