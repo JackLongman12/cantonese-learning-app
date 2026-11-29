@@ -150,7 +150,7 @@ score = w_due   × Σ urgency(due items covered)
 | F5 | Scenario browser (Macau/HK topics), trip mode | 2 |
 | F6 | Flashcards: places, signs, menus, forms, surnames, emergencies, etc. | 2 |
 | F7 | Map mode for places (offline tiles) | 2 |
-| F8 | Auto-update (app + separate content packs) from GitHub Releases | 2 |
+| F8 | Auto-update (app + separate content packs) from GitHub Releases. Android 12+ since 2026-11-29: downloads in the background, installs with no prompt when the app is left (falls back to a button and Android's confirmation) | 2 |
 | F9 | Google Drive sync | 3 |
 | F10 | Paste reader + live TTS | 4 |
 | F11 | OCR reader (camera / image / screenshot) | 4 |

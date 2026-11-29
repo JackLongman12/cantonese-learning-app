@@ -77,8 +77,11 @@ recognise. Then `duk build`, check the review queue, `duk tts`, `duk bundle`.
 ## Releases and auto-update
 
 `bash tool/release.sh` builds Android (arm64 + arm32 APKs) and Windows (zip), tags `b<2000 + commits>` (the arm64 versionCode that `--split-per-abi` gives Android; installed apps compare against it)
-and publishes a GitHub Release. Installed apps check `releases/latest` on launch and offer the
-update (Android: system installer; Windows: files swapped, app restarted). Release APKs are
+and publishes a GitHub Release. Installed apps check `releases/latest` on launch. Android 12+
+updates seamlessly: the APK downloads in the background and installs with no prompt when the
+learner leaves the app (PackageInstaller session, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`;
+`MainActivity.installApk`, `UpdateStatusReceiver`). Where Android still asks, the update is
+offered with a button and Android's confirmation. Windows: files swapped, app restarted. Release APKs are
 signed with the key in `%USERPROFILE%\.ducklearn\` (outside the repo; the owner must back it
 up: losing it means reinstalling the app from scratch). macOS is not released yet.
 

@@ -121,7 +121,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       children: [
         LinearProgressIndicator(value: _busy ? _progress : null),
         const SizedBox(height: 8),
-        Text(_busy ? '${(100 * _progress).round()}%' : (_message ?? '')),
+        Text(
+          _busy
+              ? '${(100 * _progress).round()}%. DuckLearn closes to update; '
+                    'open it again after.'
+              : (_message ?? ''),
+        ),
         if (widget.info.notes.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(

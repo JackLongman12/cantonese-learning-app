@@ -3,6 +3,19 @@
 What changed, newest first. Moved out of the ROADMAP Status line on 2026-11-16 so the
 roadmap stays short; `git log` has the per-commit detail.
 
+## 2026-11-29 (b2095): seamless updates
+
+- **Updates install by themselves** (owner: "make it all within the app"): on Android 12+
+  the update downloads quietly in the background and installs with no prompt when you
+  leave the app; next time you open DuckLearn it is the new version. Uses Android's own
+  installer (a PackageInstaller session with `USER_ACTION_NOT_REQUIRED` and the
+  `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission) instead of opening the APK.
+- Where Android still wants a confirmation (older Android, "install unknown apps" off, or
+  a phone that refuses a silent update), the update is offered with a button as before;
+  a refused silent update is remembered so it isn't retried silently on that version.
+- The first update onto this version still goes through the old prompt once: the version
+  installed before doesn't have the silent installer yet.
+
 ## 2026-11-29 (b2094): a simpler reading app
 
 - **Home has three things** (owner: "too much, overwhelming"): 5 minutes of reading,

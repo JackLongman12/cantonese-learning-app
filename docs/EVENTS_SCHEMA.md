@@ -74,7 +74,7 @@ Stored one JSON object per line (`.jsonl`), gzip-compressed for sync.
 - `bandit.assign` `{arm_set, arm, params}` / `bandit.reward` `{arm_set, arm, reward, window}`
 - `model.load` `{name, version}`
 - `sync.done` `{pushed, pulled, ms}` / `sync.error` `{code}`
-- `update.check` `{channel, found?}` / `update.apply` `{kind: app|content, from, to}`
+- `update.check` `{channel, found?}` / `update.apply` `{kind: app|content, from, to, silent?}` (`silent: true`: installed with no prompt when the app was left, Android 12+)
 - `placement.result` `{lang, estimate, items_seeded}`
 - `state.rebuild` `{events, ms}`
 

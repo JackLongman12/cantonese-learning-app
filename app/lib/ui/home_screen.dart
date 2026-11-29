@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../app_services.dart';
 import 'situations.dart';
@@ -102,6 +103,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // leaving the app: a downloaded update installs now, with no prompt
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      unawaited(_installQuietly());
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(_refreshReminders());
       // reopening the app from the background counts as opening it: check every
@@ -127,8 +132,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final info = await u.check();
     _s.logger.log('update.check', {'channel': 'release', 'found': info?.build});
     if (!mounted || info == null) return;
+    if (await u.canUpdateSilently()) {
+      // seamless (Android 12+): no banner, no dialog; it downloads now and installs
+      // when you leave the app
+      unawaited(_downloadQuietly(info));
+      return;
+    }
+    if (!mounted) return;
     setState(() => _update = info);
     _offerUpdate();
+  }
+
+  /// An update downloaded in the background, ready to install when the app is left.
+  ({UpdateInfo info, String path})? _quietUpdate;
+  bool _quietDownloading = false;
+
+  Future<void> _downloadQuietly(UpdateInfo info) async {
+    if (_quietDownloading || _quietUpdate?.info.build == info.build) return;
+    _quietDownloading = true;
+    try {
+      final temp = await getTemporaryDirectory();
+      Updater.cleanUp(temp);
+      final path = await _s.updater!.download(info, Updater.updatesDir(temp));
+      _quietUpdate = (info: info, path: path);
+    } on Object {
+      // offline or interrupted: tried again on the next check
+    } finally {
+      _quietDownloading = false;
+    }
+  }
+
+  Future<void> _installQuietly() async {
+    final q = _quietUpdate;
+    final u = _s.updater;
+    if (q == null || u == null) return;
+    _quietUpdate = null;
+    try {
+      _s.logger.log('update.apply', {
+        'kind': 'app',
+        'from': await u.currentBuild(),
+        'to': q.info.build,
+        'silent': true,
+      });
+      await u.install(q.path, silent: true);
+    } on Object {
+      // Android said no: the next check offers it with a button
+    }
   }
 
   /// Asks once per new build, on whichever tab is open; during an exercise it waits

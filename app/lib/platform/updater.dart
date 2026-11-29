@@ -5,6 +5,13 @@
 ///   DuckLearn-android-arm64.apk (and DuckLearn-windows-x64.zip once Windows releases resume)
 /// (see tool/release.sh). The app compares the release's build number with its own and,
 /// if newer, downloads the right asset and hands it to the platform installer.
+///
+/// Android 12+ (2026-11-29): updates are seamless. The APK downloads quietly in the
+/// background and installs with no prompt when you leave the app (Android's own
+/// installer, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`); the next time you open DuckLearn
+/// it is the new version. Where Android still wants a confirmation (older Android, the
+/// "install unknown apps" switch off, or a phone that refuses), the update is offered
+/// with a button as before.
 library;
 
 import 'dart:async';
@@ -221,10 +228,25 @@ class Updater {
     return target.path;
   }
 
-  /// Android: opens the system installer. Windows: swaps the files and restarts.
-  Future<void> install(String path) async {
+  /// Android: can the next update install with no prompt? (Android 12+, DuckLearn may
+  /// install apps, and a silent update hasn't already needed a confirmation here.)
+  Future<bool> canUpdateSilently() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('canUpdateSilently') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Android: hands the APK to Android's installer ([silent]: no prompt, the app is in
+  /// the background). Windows: swaps the files and restarts.
+  Future<void> install(String path, {bool silent = false}) async {
     if (Platform.isAndroid) {
-      await _channel.invokeMethod<void>('installApk', {'path': path});
+      await _channel.invokeMethod<void>('installApk', {
+        'path': path,
+        'silent': silent,
+      });
     } else if (Platform.isWindows) {
       final installDir = File(Platform.resolvedExecutable).parent.path;
       final script = File(
