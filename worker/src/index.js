@@ -12,7 +12,7 @@
 const MAX_BODY = 600_000;
 const MAX_EVENTS = 400;
 const MAX_PAYLOAD = 4_000;
-const RETENTION_DAYS = 400;
+const RETENTION_DAYS = 730; // 2 years (owner, 2026-11-30)
 
 const ID = /^[0-9A-Za-z_-]{1,64}$/;
 

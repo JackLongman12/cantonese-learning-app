@@ -20,7 +20,7 @@ is sent until they say yes; Settings → "Share anonymous usage and crash report
 - **Id:** a random `telemetry_id` made when sharing is turned on. Turning sharing off deletes
   it and any unsent crash reports; turning it on again makes a new one and sends only what
   happens from then on. The first time sharing is turned on, the history so far is sent too.
-- **Kept:** 400 days on Cloudflare D1, then deleted by the Worker's daily cron.
+- **Kept:** 730 days (2 years) on Cloudflare D1, then deleted by the Worker's daily cron.
 
 Changing what is collected: edit `telemetry_filter.dart` and its test, and this section, in the
 same change. Never add free text.
